@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+// The app intentionally targets Flutter's stable Material library across SDK versions.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'data/demo_data.dart';
 import 'models/fit_models.dart';
