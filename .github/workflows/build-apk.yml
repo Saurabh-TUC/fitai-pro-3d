@@ -27,6 +27,7 @@ jobs:
           set -euo pipefail
           flutter create --platforms=android --org com.fitai.pro --project-name fitai_pro /tmp/fitai_android
           cp -R lib /tmp/fitai_android/
+          rm -rf /tmp/fitai_android/test
           cp -R test /tmp/fitai_android/
           cp pubspec.yaml /tmp/fitai_android/
           cd /tmp/fitai_android
