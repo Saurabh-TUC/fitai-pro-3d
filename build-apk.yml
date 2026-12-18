@@ -1,0 +1,53 @@
+name: Build FitAI Pro Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter (Stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Scaffold Android project files
+        run: |
+          mkdir -p /tmp/fitai_src
+          cp -r lib pubspec.yaml /tmp/fitai_src/
+          flutter create --platforms=android --org com.fitai.pro --project-name fitai_pro .
+          rm -rf lib
+          cp -r /tmp/fitai_src/lib /tmp/fitai_src/pubspec.yaml .
+
+      - name: Configure Android permissions and app name
+        run: |
+          python3 -c 'import pathlib; p = pathlib.Path("android/app/src/main/AndroidManifest.xml"); s = p.read_text(); s = s.replace("<application", "<uses-permission android:name=\"android.permission.INTERNET\"/>\n    <application", 1) if "android.permission.INTERNET" not in s else s; s = s.replace("android:label=\"fitai_pro\"", "android:label=\"FitAI Pro 3D\""); p.write_text(s)'
+
+      - name: Install Dart dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Rename APK for download
+        run: cp build/app/outputs/flutter-apk/app-release.apk FitAI_Pro_3D_v2.apk
+
+      - name: Upload FitAI_Pro_3D_v2.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: FitAI_Pro_3D_v2_APK
+          path: FitAI_Pro_3D_v2.apk
+          retention-days: 30
