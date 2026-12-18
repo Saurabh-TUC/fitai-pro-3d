@@ -2,7 +2,6 @@ name: Build FitAI Pro Android APK
 
 on:
   push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -24,26 +23,34 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Scaffold Android project files
+      - name: Locate source files and build release APK
         run: |
-          mkdir -p /tmp/fitai_src
-          cp -r lib pubspec.yaml /tmp/fitai_src/
+          set -e
+          mkdir -p /tmp/fitai_work /tmp/fitai_src
+
+          if [ ! -f pubspec.yaml ] && ls *.zip >/dev/null 2>&1; then
+            unzip -o "$(ls *.zip | head -n 1)" -d /tmp/fitai_unzip
+            SRC_ROOT="$(dirname "$(find /tmp/fitai_unzip -name pubspec.yaml | head -n 1)")"
+          else
+            SRC_ROOT="$(dirname "$(find . -maxdepth 4 -name pubspec.yaml | head -n 1)")"
+          fi
+
+          if [ -z "$SRC_ROOT" ] || [ ! -d "$SRC_ROOT/lib" ]; then
+            echo "ERROR: Could not find pubspec.yaml and lib/ folder in repository."
+            exit 1
+          fi
+
+          cp -r "$SRC_ROOT/lib" "$SRC_ROOT/pubspec.yaml" /tmp/fitai_src/
+          cd /tmp/fitai_work
           flutter create --platforms=android --org com.fitai.pro --project-name fitai_pro .
-          rm -rf lib
+          rm -rf lib test
           cp -r /tmp/fitai_src/lib /tmp/fitai_src/pubspec.yaml .
 
-      - name: Configure Android permissions and app name
-        run: |
           python3 -c 'import pathlib; p = pathlib.Path("android/app/src/main/AndroidManifest.xml"); s = p.read_text(); s = s.replace("<application", "<uses-permission android:name=\"android.permission.INTERNET\"/>\n    <application", 1) if "android.permission.INTERNET" not in s else s; s = s.replace("android:label=\"fitai_pro\"", "android:label=\"FitAI Pro 3D\""); p.write_text(s)'
 
-      - name: Install Dart dependencies
-        run: flutter pub get
-
-      - name: Build Release APK
-        run: flutter build apk --release
-
-      - name: Rename APK for download
-        run: cp build/app/outputs/flutter-apk/app-release.apk FitAI_Pro_3D_v2.apk
+          flutter pub get
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/FitAI_Pro_3D_v2.apk"
 
       - name: Upload FitAI_Pro_3D_v2.apk
         uses: actions/upload-artifact@v4
