@@ -1,3 +1,5 @@
+// The app intentionally targets Flutter's stable Material library across SDK versions.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../models/fit_models.dart';
