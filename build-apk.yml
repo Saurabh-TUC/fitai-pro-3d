@@ -46,7 +46,15 @@ jobs:
           rm -rf lib test
           cp -r /tmp/fitai_src/lib /tmp/fitai_src/pubspec.yaml .
 
-          python3 -c 'import pathlib; p = pathlib.Path("android/app/src/main/AndroidManifest.xml"); s = p.read_text(); s = s.replace("<application", "<uses-permission android:name=\"android.permission.INTERNET\"/>\n    <application", 1) if "android.permission.INTERNET" not in s else s; s = s.replace("android:label=\"fitai_pro\"", "android:label=\"FitAI Pro 3D\""); p.write_text(s)'
+          python3 - << 'EOF'
+          import pathlib
+          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          if "android.permission.INTERNET" not in s:
+              s = s.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          s = s.replace('android:label="fitai_pro"', 'android:label="FitAI Pro 3D"')
+          p.write_text(s)
+          EOF
 
           flutter pub get
           flutter build apk --release
